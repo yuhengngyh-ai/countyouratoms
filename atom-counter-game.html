@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atom Counter Lab</title>
+  <style>
+    :root {
+      --ink: #15202b;
+      --muted: #617184;
+      --line: #d8e1ea;
+      --paper: #f8fbfd;
+      --panel: #ffffff;
+      --blue: #2f80ed;
+      --green: #219653;
+      --gold: #b7791f;
+      --red: #d64545;
+      --violet: #7b61ff;
+      --shadow: 0 18px 50px rgba(28, 45, 65, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(47, 128, 237, 0.16), transparent 34rem),
+        linear-gradient(135deg, #f6fafc 0%, #edf6f1 46%, #faf7ef 100%);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 32px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 4.4rem);
+      line-height: 0.92;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 650px;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(92px, 1fr));
+      gap: 8px;
+      min-width: min(380px, 100%);
+    }
+
+    .meter {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(216, 225, 234, 0.82);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 8px 22px rgba(28, 45, 65, 0.06);
+    }
+
+    .meter span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .meter strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.45rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(310px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stage,
+    .side {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(216, 225, 234, 0.9);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .stage {
+      min-height: 670px;
+      padding: clamp(16px, 3vw, 28px);
+      display: grid;
+      gap: 18px;
+    }
+
+    .lab-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .formula-card {
+      min-height: 240px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)),
+        repeating-linear-gradient(0deg, transparent 0 35px, rgba(47, 128, 237, 0.08) 36px 37px),
+        repeating-linear-gradient(90deg, transparent 0 35px, rgba(47, 128, 237, 0.08) 36px 37px);
+      padding: 20px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .beaker {
+      position: absolute;
+      inset: auto 18px 14px auto;
+      width: 88px;
+      height: 110px;
+      opacity: 0.72;
+    }
+
+    .formula {
+      position: relative;
+      z-index: 1;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(3.7rem, 11vw, 8.4rem);
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+      color: #142232;
+      text-wrap: nowrap;
+    }
+
+    .formula sub,
+    .formula sup {
+      font-size: 0.42em;
+      font-weight: 700;
+    }
+
+    .coefficient,
+    .subscript {
+      display: inline-block;
+      border-radius: 6px;
+      padding: 0 0.04em;
+    }
+
+    .coefficient { background: rgba(47, 128, 237, 0.18); color: #1557a8; }
+    .subscript { background: rgba(33, 150, 83, 0.2); color: #17643a; }
+
+    .level-select {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .level-btn {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      min-height: 72px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: 2px;
+      align-content: center;
+    }
+
+    .level-btn strong {
+      display: block;
+    }
+
+    .level-btn span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.25;
+    }
+
+    .level-btn.active {
+      border-color: rgba(47, 128, 237, 0.68);
+      background: rgba(47, 128, 237, 0.1);
+      color: #1557a8;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .icon-btn,
+    .choice,
+    .primary,
+    .ghost {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+    }
+
+    .icon-btn:hover,
+    .choice:hover,
+    .ghost:hover {
+      transform: translateY(-1px);
+      border-color: #a9b8c8;
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .prompt {
+      display: grid;
+      gap: 12px;
+    }
+
+    .prompt h2 {
+      margin: 0;
+      font-size: clamp(1.45rem, 3vw, 2.45rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .question-formula {
+      font-family: Georgia, "Times New Roman", serif;
+      white-space: nowrap;
+    }
+
+    .question-formula sub {
+      font-size: 0.58em;
+      font-weight: 800;
+    }
+
+    .prompt p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .choice {
+      min-height: 76px;
+      padding: 12px 14px;
+      text-align: left;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .choice.correct {
+      border-color: rgba(33, 150, 83, 0.65);
+      background: rgba(33, 150, 83, 0.11);
+    }
+
+    .choice.incorrect {
+      border-color: rgba(214, 69, 69, 0.68);
+      background: rgba(214, 69, 69, 0.1);
+    }
+
+    .feedback {
+      min-height: 86px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      padding: 14px;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+    }
+
+    .feedback strong {
+      font-size: 1.05rem;
+    }
+
+    .feedback span {
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .primary,
+    .ghost {
+      min-height: 46px;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+
+    .primary {
+      border-color: #17643a;
+      background: #17643a;
+      color: #fff;
+    }
+
+    .primary:hover {
+      transform: translateY(-1px);
+      background: #0f5230;
+    }
+
+    .ghost svg,
+    .primary svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .side {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      background: #edf3f7;
+      border-radius: 8px;
+    }
+
+    .tab {
+      min-height: 38px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 4px 10px rgba(28, 45, 65, 0.09);
+    }
+
+    .panel {
+      display: none;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: grid;
+    }
+
+    .legend {
+      display: grid;
+      gap: 8px;
+    }
+
+    .legend-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+      background: #fff;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    .swatch.coeff { background: rgba(47, 128, 237, 0.18); color: #1557a8; }
+    .swatch.sub { background: rgba(33, 150, 83, 0.2); color: #17643a; }
+    .swatch.sup { background: rgba(214, 69, 69, 0.16); color: #a72f2f; }
+
+    .legend-item strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .legend-item span {
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .atom-tray {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+      gap: 8px;
+    }
+
+    .atom {
+      min-height: 78px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      display: grid;
+      gap: 4px;
+      align-content: center;
+      justify-items: center;
+    }
+
+    .orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      box-shadow: inset -8px -8px 13px rgba(0, 0, 0, 0.14);
+    }
+
+    .atom strong {
+      font-size: 1.1rem;
+    }
+
+    .atom span {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .worked {
+      border-collapse: collapse;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 8px;
+      border-style: hidden;
+      box-shadow: 0 0 0 1px var(--line);
+      background: #fff;
+    }
+
+    .worked th,
+    .worked td {
+      padding: 10px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .worked th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: #f3f7fa;
+    }
+
+    .settings {
+      display: grid;
+      gap: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .toggle-row span {
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .toggle {
+      position: relative;
+      width: 52px;
+      height: 30px;
+      flex: 0 0 auto;
+    }
+
+    .toggle input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .toggle i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #c7d1dc;
+      border-radius: 99px;
+      transition: background 160ms ease;
+    }
+
+    .toggle i::after {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      transition: transform 160ms ease;
+    }
+
+    .toggle input:checked + i {
+      background: var(--green);
+    }
+
+    .toggle input:checked + i::after {
+      transform: translateX(22px);
+    }
+
+    .formula-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .formula-pill {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .formula-pill code {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.15rem;
+      color: var(--ink);
+    }
+
+    .formula-pill span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: right;
+    }
+
+    .confetti {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .bit {
+      position: absolute;
+      top: -20px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      animation: fall 900ms ease-in forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(460deg);
+        opacity: 0.3;
+      }
+    }
+
+    @media (max-width: 900px) {
+      header,
+      main,
+      .lab-top {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+
+      .scoreboard {
+        min-width: 0;
+      }
+
+      .stage {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+        padding-top: 14px;
+      }
+
+      .scoreboard {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .meter {
+        padding: 10px 8px;
+      }
+
+      .meter strong {
+        font-size: 1.2rem;
+      }
+
+      .formula-card {
+        min-height: 190px;
+        padding: 12px;
+      }
+
+      .formula {
+        font-size: clamp(2.9rem, 16vw, 4.6rem);
+      }
+
+      .answers {
+        grid-template-columns: 1fr;
+      }
+
+      .choice {
+        min-height: 64px;
+      }
+
+      .beaker {
+        width: 64px;
+        height: 82px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="confetti" id="confetti"></div>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Atom Counter Lab</h1>
+        <p class="subtitle">Count atoms in formulae through four steps: subscripts, brackets, coefficients, then everything together.</p>
+      </div>
+      <section class="scoreboard" aria-label="Score">
+        <div class="meter"><span>Score</span><strong id="score">0</strong></div>
+        <div class="meter"><span>Streak</span><strong id="streak">0</strong></div>
+        <div class="meter"><span>Round</span><strong id="round">1/10</strong></div>
+      </section>
+    </header>
+
+    <main>
+      <section class="stage" aria-label="Game board">
+        <div class="lab-top">
+          <div class="formula-card">
+            <div class="formula" id="formula" aria-live="polite"></div>
+            <svg class="beaker" viewBox="0 0 90 116" aria-hidden="true">
+              <path d="M32 8h26M39 8v31L15 91c-4 9 2 17 12 17h36c10 0 16-8 12-17L51 39V8" stroke="#73869a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M24 82h42l8 18c2 5-1 9-7 9H23c-6 0-9-4-7-9l8-18z" fill="#65c3d7" opacity="0.72"/>
+              <circle cx="36" cy="90" r="4" fill="#fff" opacity="0.9"/>
+              <circle cx="55" cy="98" r="3" fill="#fff" opacity="0.85"/>
+            </svg>
+          </div>
+          <div class="toolbar" aria-label="Formula tools">
+            <button class="icon-btn" id="hintBtn" title="Hint" aria-label="Hint">
+              <svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12c1 1 1 2 1 3h6c0-1 0-2 1-3a7 7 0 0 0-4-12z"/></svg>
+            </button>
+            <button class="icon-btn" id="skipBtn" title="Skip" aria-label="Skip">
+              <svg viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4z"/><path d="M19 5v14"/></svg>
+            </button>
+            <button class="icon-btn" id="resetBtn" title="Restart" aria-label="Restart">
+              <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v6h6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <section class="prompt">
+          <h2 id="question">Question text</h2>
+          <p id="questionMeta">Choose the best answer.</p>
+        </section>
+
+        <section class="answers" id="answers" aria-label="Answers"></section>
+
+        <section class="feedback" id="feedback" aria-live="polite">
+          <strong>Ready?</strong>
+          <span>Use the highlighted formula clues, then choose an answer.</span>
+        </section>
+
+        <div class="controls">
+          <button class="ghost" id="explainBtn">
+            <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+            Explain
+          </button>
+          <button class="primary" id="nextBtn">
+            Next
+            <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="Learning panel">
+        <section class="panel active" id="key">
+          <div class="legend">
+            <div class="legend-item">
+              <div class="swatch coeff">×</div>
+              <div><strong>Coefficient</strong><span>Multiplies the whole formula unit that follows it.</span></div>
+            </div>
+            <div class="legend-item">
+              <div class="swatch sub">ₙ</div>
+              <div><strong>Subscript</strong><span>Multiplies only the element or bracket group just before it.</span></div>
+            </div>
+          </div>
+          <div class="settings">
+            <div class="level-select" aria-label="Level selector">
+              <button class="level-btn active" type="button" data-level="1">
+                <strong>Level 1</strong>
+                <span>Subscripts only</span>
+              </button>
+              <button class="level-btn" type="button" data-level="2">
+                <strong>Level 2</strong>
+                <span>Brackets added</span>
+              </button>
+              <button class="level-btn" type="button" data-level="3">
+                <strong>Level 3</strong>
+                <span>Coefficients, no brackets</span>
+              </button>
+              <button class="level-btn" type="button" data-level="4">
+                <strong>Level 4</strong>
+                <span>Everything together</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const formulas = [
+      { raw: "H2", html: "H<sub class='subscript'>2</sub>", name: "hydrogen", counts: { H: 2 }, unitCounts: { H: 2 }, coefficient: 1, level: 1 },
+      { raw: "O2", html: "O<sub class='subscript'>2</sub>", name: "oxygen", counts: { O: 2 }, unitCounts: { O: 2 }, coefficient: 1, level: 1 },
+      { raw: "N2", html: "N<sub class='subscript'>2</sub>", name: "nitrogen", counts: { N: 2 }, unitCounts: { N: 2 }, coefficient: 1, level: 1 },
+      { raw: "H2O", html: "H<sub class='subscript'>2</sub>O", name: "water", counts: { H: 2, O: 1 }, unitCounts: { H: 2, O: 1 }, coefficient: 1, level: 1 },
+      { raw: "CO2", html: "CO<sub class='subscript'>2</sub>", name: "carbon dioxide", counts: { C: 1, O: 2 }, unitCounts: { C: 1, O: 2 }, coefficient: 1, level: 1 },
+      { raw: "NH3", html: "NH<sub class='subscript'>3</sub>", name: "ammonia", counts: { N: 1, H: 3 }, unitCounts: { N: 1, H: 3 }, coefficient: 1, level: 1 },
+      { raw: "CH4", html: "CH<sub class='subscript'>4</sub>", name: "methane", counts: { C: 1, H: 4 }, unitCounts: { C: 1, H: 4 }, coefficient: 1, level: 1 },
+      { raw: "HCl", html: "HCl", name: "hydrogen chloride", counts: { H: 1, Cl: 1 }, unitCounts: { H: 1, Cl: 1 }, coefficient: 1, level: 1 },
+      { raw: "NaCl", html: "NaCl", name: "sodium chloride", counts: { Na: 1, Cl: 1 }, unitCounts: { Na: 1, Cl: 1 }, coefficient: 1, level: 1 },
+      { raw: "MgO", html: "MgO", name: "magnesium oxide", counts: { Mg: 1, O: 1 }, unitCounts: { Mg: 1, O: 1 }, coefficient: 1, level: 1 },
+      { raw: "CaCO3", html: "CaCO<sub class='subscript'>3</sub>", name: "calcium carbonate", counts: { Ca: 1, C: 1, O: 3 }, unitCounts: { Ca: 1, C: 1, O: 3 }, coefficient: 1, level: 1 },
+      { raw: "Na2CO3", html: "Na<sub class='subscript'>2</sub>CO<sub class='subscript'>3</sub>", name: "sodium carbonate", counts: { Na: 2, C: 1, O: 3 }, unitCounts: { Na: 2, C: 1, O: 3 }, coefficient: 1, level: 1 },
+      { raw: "MgCl2", html: "MgCl<sub class='subscript'>2</sub>", name: "magnesium chloride", counts: { Mg: 1, Cl: 2 }, unitCounts: { Mg: 1, Cl: 2 }, coefficient: 1, level: 1 },
+      { raw: "Al2O3", html: "Al<sub class='subscript'>2</sub>O<sub class='subscript'>3</sub>", name: "aluminium oxide", counts: { Al: 2, O: 3 }, unitCounts: { Al: 2, O: 3 }, coefficient: 1, level: 1 },
+      { raw: "Fe2O3", html: "Fe<sub class='subscript'>2</sub>O<sub class='subscript'>3</sub>", name: "iron oxide", counts: { Fe: 2, O: 3 }, unitCounts: { Fe: 2, O: 3 }, coefficient: 1, level: 1 },
+      { raw: "H2SO4", html: "H<sub class='subscript'>2</sub>SO<sub class='subscript'>4</sub>", name: "sulfuric acid", counts: { H: 2, S: 1, O: 4 }, unitCounts: { H: 2, S: 1, O: 4 }, coefficient: 1, level: 1 },
+      { raw: "HNO3", html: "HNO<sub class='subscript'>3</sub>", name: "nitric acid", counts: { H: 1, N: 1, O: 3 }, unitCounts: { H: 1, N: 1, O: 3 }, coefficient: 1, level: 1 },
+      { raw: "C6H12O6", html: "C<sub class='subscript'>6</sub>H<sub class='subscript'>12</sub>O<sub class='subscript'>6</sub>", name: "glucose", counts: { C: 6, H: 12, O: 6 }, unitCounts: { C: 6, H: 12, O: 6 }, coefficient: 1, level: 1 },
+      { raw: "C2H5OH", html: "C<sub class='subscript'>2</sub>H<sub class='subscript'>5</sub>OH", name: "ethanol", counts: { C: 2, H: 6, O: 1 }, unitCounts: { C: 2, H: 6, O: 1 }, coefficient: 1, level: 1 },
+      { raw: "C12H22O11", html: "C<sub class='subscript'>12</sub>H<sub class='subscript'>22</sub>O<sub class='subscript'>11</sub>", name: "sucrose", counts: { C: 12, H: 22, O: 11 }, unitCounts: { C: 12, H: 22, O: 11 }, coefficient: 1, level: 1 },
+      { raw: "Mg(OH)2", html: "Mg(OH)<sub class='subscript'>2</sub>", name: "magnesium hydroxide", counts: { Mg: 1, O: 2, H: 2 }, unitCounts: { Mg: 1, O: 2, H: 2 }, coefficient: 1, level: 2 },
+      { raw: "Ca(OH)2", html: "Ca(OH)<sub class='subscript'>2</sub>", name: "calcium hydroxide", counts: { Ca: 1, O: 2, H: 2 }, unitCounts: { Ca: 1, O: 2, H: 2 }, coefficient: 1, level: 2 },
+      { raw: "Al(OH)3", html: "Al(OH)<sub class='subscript'>3</sub>", name: "aluminium hydroxide", counts: { Al: 1, O: 3, H: 3 }, unitCounts: { Al: 1, O: 3, H: 3 }, coefficient: 1, level: 2 },
+      { raw: "NH4Cl", html: "NH<sub class='subscript'>4</sub>Cl", name: "ammonium chloride", counts: { N: 1, H: 4, Cl: 1 }, unitCounts: { N: 1, H: 4, Cl: 1 }, coefficient: 1, level: 2 },
+      { raw: "(NH4)2SO4", html: "(NH<sub class='subscript'>4</sub>)<sub class='subscript'>2</sub>SO<sub class='subscript'>4</sub>", name: "ammonium sulfate", counts: { N: 2, H: 8, S: 1, O: 4 }, unitCounts: { N: 2, H: 8, S: 1, O: 4 }, coefficient: 1, level: 2 },
+      { raw: "NH4NO3", html: "NH<sub class='subscript'>4</sub>NO<sub class='subscript'>3</sub>", name: "ammonium nitrate", counts: { N: 2, H: 4, O: 3 }, unitCounts: { N: 2, H: 4, O: 3 }, coefficient: 1, level: 2 },
+      { raw: "Ca(NO3)2", html: "Ca(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "calcium nitrate", counts: { Ca: 1, N: 2, O: 6 }, unitCounts: { Ca: 1, N: 2, O: 6 }, coefficient: 1, level: 2 },
+      { raw: "Mg(NO3)2", html: "Mg(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "magnesium nitrate", counts: { Mg: 1, N: 2, O: 6 }, unitCounts: { Mg: 1, N: 2, O: 6 }, coefficient: 1, level: 2 },
+      { raw: "Al(NO3)3", html: "Al(NO<sub class='subscript'>3</sub>)<sub class='subscript'>3</sub>", name: "aluminium nitrate", counts: { Al: 1, N: 3, O: 9 }, unitCounts: { Al: 1, N: 3, O: 9 }, coefficient: 1, level: 2 },
+      { raw: "Fe(OH)3", html: "Fe(OH)<sub class='subscript'>3</sub>", name: "iron hydroxide", counts: { Fe: 1, O: 3, H: 3 }, unitCounts: { Fe: 1, O: 3, H: 3 }, coefficient: 1, level: 2 },
+      { raw: "Cu(NO3)2", html: "Cu(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "copper nitrate", counts: { Cu: 1, N: 2, O: 6 }, unitCounts: { Cu: 1, N: 2, O: 6 }, coefficient: 1, level: 2 },
+      { raw: "Zn(OH)2", html: "Zn(OH)<sub class='subscript'>2</sub>", name: "zinc hydroxide", counts: { Zn: 1, O: 2, H: 2 }, unitCounts: { Zn: 1, O: 2, H: 2 }, coefficient: 1, level: 2 },
+      { raw: "Ca3(PO4)2", html: "Ca<sub class='subscript'>3</sub>(PO<sub class='subscript'>4</sub>)<sub class='subscript'>2</sub>", name: "calcium phosphate", counts: { Ca: 3, P: 2, O: 8 }, unitCounts: { Ca: 3, P: 2, O: 8 }, coefficient: 1, level: 2 },
+      { raw: "Al2(SO4)3", html: "Al<sub class='subscript'>2</sub>(SO<sub class='subscript'>4</sub>)<sub class='subscript'>3</sub>", name: "aluminium sulfate", counts: { Al: 2, S: 3, O: 12 }, unitCounts: { Al: 2, S: 3, O: 12 }, coefficient: 1, level: 2 },
+      { raw: "Fe2(SO4)3", html: "Fe<sub class='subscript'>2</sub>(SO<sub class='subscript'>4</sub>)<sub class='subscript'>3</sub>", name: "iron sulfate", counts: { Fe: 2, S: 3, O: 12 }, unitCounts: { Fe: 2, S: 3, O: 12 }, coefficient: 1, level: 2 },
+      { raw: "K2CO3", html: "K<sub class='subscript'>2</sub>CO<sub class='subscript'>3</sub>", name: "potassium carbonate", counts: { K: 2, C: 1, O: 3 }, unitCounts: { K: 2, C: 1, O: 3 }, coefficient: 1, level: 2 },
+      { raw: "Na2SO4", html: "Na<sub class='subscript'>2</sub>SO<sub class='subscript'>4</sub>", name: "sodium sulfate", counts: { Na: 2, S: 1, O: 4 }, unitCounts: { Na: 2, S: 1, O: 4 }, coefficient: 1, level: 2 },
+      { raw: "Ba(OH)2", html: "Ba(OH)<sub class='subscript'>2</sub>", name: "barium hydroxide", counts: { Ba: 1, O: 2, H: 2 }, unitCounts: { Ba: 1, O: 2, H: 2 }, coefficient: 1, level: 2 },
+      { raw: "Pb(NO3)2", html: "Pb(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "lead nitrate", counts: { Pb: 1, N: 2, O: 6 }, unitCounts: { Pb: 1, N: 2, O: 6 }, coefficient: 1, level: 2 },
+      { raw: "Ca(HCO3)2", html: "Ca(HCO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "calcium hydrogencarbonate", counts: { Ca: 1, H: 2, C: 2, O: 6 }, unitCounts: { Ca: 1, H: 2, C: 2, O: 6 }, coefficient: 1, level: 2 },
+      { raw: "2H2O", html: "<span class='coefficient'>2</span>H<sub class='subscript'>2</sub>O", name: "two water molecules", counts: { H: 4, O: 2 }, unitCounts: { H: 2, O: 1 }, coefficient: 2, level: 3 },
+      { raw: "3CO2", html: "<span class='coefficient'>3</span>CO<sub class='subscript'>2</sub>", name: "three carbon dioxide molecules", counts: { C: 3, O: 6 }, unitCounts: { C: 1, O: 2 }, coefficient: 3, level: 3 },
+      { raw: "4NH3", html: "<span class='coefficient'>4</span>NH<sub class='subscript'>3</sub>", name: "four ammonia molecules", counts: { N: 4, H: 12 }, unitCounts: { N: 1, H: 3 }, coefficient: 4, level: 3 },
+      { raw: "2CH4", html: "<span class='coefficient'>2</span>CH<sub class='subscript'>4</sub>", name: "two methane molecules", counts: { C: 2, H: 8 }, unitCounts: { C: 1, H: 4 }, coefficient: 2, level: 3 },
+      { raw: "5NaCl", html: "<span class='coefficient'>5</span>NaCl", name: "five sodium chloride units", counts: { Na: 5, Cl: 5 }, unitCounts: { Na: 1, Cl: 1 }, coefficient: 5, level: 3 },
+      { raw: "3MgO", html: "<span class='coefficient'>3</span>MgO", name: "three magnesium oxide units", counts: { Mg: 3, O: 3 }, unitCounts: { Mg: 1, O: 1 }, coefficient: 3, level: 3 },
+      { raw: "2H2SO4", html: "<span class='coefficient'>2</span>H<sub class='subscript'>2</sub>SO<sub class='subscript'>4</sub>", name: "two sulfuric acid molecules", counts: { H: 4, S: 2, O: 8 }, unitCounts: { H: 2, S: 1, O: 4 }, coefficient: 2, level: 3 },
+      { raw: "4HNO3", html: "<span class='coefficient'>4</span>HNO<sub class='subscript'>3</sub>", name: "four nitric acid molecules", counts: { H: 4, N: 4, O: 12 }, unitCounts: { H: 1, N: 1, O: 3 }, coefficient: 4, level: 3 },
+      { raw: "3CaCO3", html: "<span class='coefficient'>3</span>CaCO<sub class='subscript'>3</sub>", name: "three calcium carbonate units", counts: { Ca: 3, C: 3, O: 9 }, unitCounts: { Ca: 1, C: 1, O: 3 }, coefficient: 3, level: 3 },
+      { raw: "2Al2O3", html: "<span class='coefficient'>2</span>Al<sub class='subscript'>2</sub>O<sub class='subscript'>3</sub>", name: "two aluminium oxide units", counts: { Al: 4, O: 6 }, unitCounts: { Al: 2, O: 3 }, coefficient: 2, level: 3 },
+      { raw: "4Fe2O3", html: "<span class='coefficient'>4</span>Fe<sub class='subscript'>2</sub>O<sub class='subscript'>3</sub>", name: "four iron oxide units", counts: { Fe: 8, O: 12 }, unitCounts: { Fe: 2, O: 3 }, coefficient: 4, level: 3 },
+      { raw: "2C6H12O6", html: "<span class='coefficient'>2</span>C<sub class='subscript'>6</sub>H<sub class='subscript'>12</sub>O<sub class='subscript'>6</sub>", name: "two glucose molecules", counts: { C: 12, H: 24, O: 12 }, unitCounts: { C: 6, H: 12, O: 6 }, coefficient: 2, level: 3 },
+      { raw: "3C2H5OH", html: "<span class='coefficient'>3</span>C<sub class='subscript'>2</sub>H<sub class='subscript'>5</sub>OH", name: "three ethanol molecules", counts: { C: 6, H: 18, O: 3 }, unitCounts: { C: 2, H: 6, O: 1 }, coefficient: 3, level: 3 },
+      { raw: "2C12H22O11", html: "<span class='coefficient'>2</span>C<sub class='subscript'>12</sub>H<sub class='subscript'>22</sub>O<sub class='subscript'>11</sub>", name: "two sucrose molecules", counts: { C: 24, H: 44, O: 22 }, unitCounts: { C: 12, H: 22, O: 11 }, coefficient: 2, level: 3 },
+      { raw: "5MgCl2", html: "<span class='coefficient'>5</span>MgCl<sub class='subscript'>2</sub>", name: "five magnesium chloride units", counts: { Mg: 5, Cl: 10 }, unitCounts: { Mg: 1, Cl: 2 }, coefficient: 5, level: 3 },
+      { raw: "3Na2CO3", html: "<span class='coefficient'>3</span>Na<sub class='subscript'>2</sub>CO<sub class='subscript'>3</sub>", name: "three sodium carbonate units", counts: { Na: 6, C: 3, O: 9 }, unitCounts: { Na: 2, C: 1, O: 3 }, coefficient: 3, level: 3 },
+      { raw: "4H2O2", html: "<span class='coefficient'>4</span>H<sub class='subscript'>2</sub>O<sub class='subscript'>2</sub>", name: "four hydrogen peroxide molecules", counts: { H: 8, O: 8 }, unitCounts: { H: 2, O: 2 }, coefficient: 4, level: 3 },
+      { raw: "2SO2", html: "<span class='coefficient'>2</span>SO<sub class='subscript'>2</sub>", name: "two sulfur dioxide molecules", counts: { S: 2, O: 4 }, unitCounts: { S: 1, O: 2 }, coefficient: 2, level: 3 },
+      { raw: "3SO3", html: "<span class='coefficient'>3</span>SO<sub class='subscript'>3</sub>", name: "three sulfur trioxide molecules", counts: { S: 3, O: 9 }, unitCounts: { S: 1, O: 3 }, coefficient: 3, level: 3 },
+      { raw: "2N2O5", html: "<span class='coefficient'>2</span>N<sub class='subscript'>2</sub>O<sub class='subscript'>5</sub>", name: "two dinitrogen pentoxide molecules", counts: { N: 4, O: 10 }, unitCounts: { N: 2, O: 5 }, coefficient: 2, level: 3 },
+      { raw: "2Mg(OH)2", html: "<span class='coefficient'>2</span>Mg(OH)<sub class='subscript'>2</sub>", name: "two magnesium hydroxide units", counts: { Mg: 2, O: 4, H: 4 }, unitCounts: { Mg: 1, O: 2, H: 2 }, coefficient: 2, level: 4 },
+      { raw: "3Ca(OH)2", html: "<span class='coefficient'>3</span>Ca(OH)<sub class='subscript'>2</sub>", name: "three calcium hydroxide units", counts: { Ca: 3, O: 6, H: 6 }, unitCounts: { Ca: 1, O: 2, H: 2 }, coefficient: 3, level: 4 },
+      { raw: "2Al(OH)3", html: "<span class='coefficient'>2</span>Al(OH)<sub class='subscript'>3</sub>", name: "two aluminium hydroxide units", counts: { Al: 2, O: 6, H: 6 }, unitCounts: { Al: 1, O: 3, H: 3 }, coefficient: 2, level: 4 },
+      { raw: "4(NH4)2SO4", html: "<span class='coefficient'>4</span>(NH<sub class='subscript'>4</sub>)<sub class='subscript'>2</sub>SO<sub class='subscript'>4</sub>", name: "four ammonium sulfate units", counts: { N: 8, H: 32, S: 4, O: 16 }, unitCounts: { N: 2, H: 8, S: 1, O: 4 }, coefficient: 4, level: 4 },
+      { raw: "2Ca(NO3)2", html: "<span class='coefficient'>2</span>Ca(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "two calcium nitrate units", counts: { Ca: 2, N: 4, O: 12 }, unitCounts: { Ca: 1, N: 2, O: 6 }, coefficient: 2, level: 4 },
+      { raw: "3Mg(NO3)2", html: "<span class='coefficient'>3</span>Mg(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "three magnesium nitrate units", counts: { Mg: 3, N: 6, O: 18 }, unitCounts: { Mg: 1, N: 2, O: 6 }, coefficient: 3, level: 4 },
+      { raw: "2Al(NO3)3", html: "<span class='coefficient'>2</span>Al(NO<sub class='subscript'>3</sub>)<sub class='subscript'>3</sub>", name: "two aluminium nitrate units", counts: { Al: 2, N: 6, O: 18 }, unitCounts: { Al: 1, N: 3, O: 9 }, coefficient: 2, level: 4 },
+      { raw: "3Fe(OH)3", html: "<span class='coefficient'>3</span>Fe(OH)<sub class='subscript'>3</sub>", name: "three iron hydroxide units", counts: { Fe: 3, O: 9, H: 9 }, unitCounts: { Fe: 1, O: 3, H: 3 }, coefficient: 3, level: 4 },
+      { raw: "2Cu(NO3)2", html: "<span class='coefficient'>2</span>Cu(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "two copper nitrate units", counts: { Cu: 2, N: 4, O: 12 }, unitCounts: { Cu: 1, N: 2, O: 6 }, coefficient: 2, level: 4 },
+      { raw: "4Zn(OH)2", html: "<span class='coefficient'>4</span>Zn(OH)<sub class='subscript'>2</sub>", name: "four zinc hydroxide units", counts: { Zn: 4, O: 8, H: 8 }, unitCounts: { Zn: 1, O: 2, H: 2 }, coefficient: 4, level: 4 },
+      { raw: "2Ca3(PO4)2", html: "<span class='coefficient'>2</span>Ca<sub class='subscript'>3</sub>(PO<sub class='subscript'>4</sub>)<sub class='subscript'>2</sub>", name: "two calcium phosphate units", counts: { Ca: 6, P: 4, O: 16 }, unitCounts: { Ca: 3, P: 2, O: 8 }, coefficient: 2, level: 4 },
+      { raw: "3Al2(SO4)3", html: "<span class='coefficient'>3</span>Al<sub class='subscript'>2</sub>(SO<sub class='subscript'>4</sub>)<sub class='subscript'>3</sub>", name: "three aluminium sulfate units", counts: { Al: 6, S: 9, O: 36 }, unitCounts: { Al: 2, S: 3, O: 12 }, coefficient: 3, level: 4 },
+      { raw: "2Fe2(SO4)3", html: "<span class='coefficient'>2</span>Fe<sub class='subscript'>2</sub>(SO<sub class='subscript'>4</sub>)<sub class='subscript'>3</sub>", name: "two iron sulfate units", counts: { Fe: 4, S: 6, O: 24 }, unitCounts: { Fe: 2, S: 3, O: 12 }, coefficient: 2, level: 4 },
+      { raw: "5Ba(OH)2", html: "<span class='coefficient'>5</span>Ba(OH)<sub class='subscript'>2</sub>", name: "five barium hydroxide units", counts: { Ba: 5, O: 10, H: 10 }, unitCounts: { Ba: 1, O: 2, H: 2 }, coefficient: 5, level: 4 },
+      { raw: "3Pb(NO3)2", html: "<span class='coefficient'>3</span>Pb(NO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "three lead nitrate units", counts: { Pb: 3, N: 6, O: 18 }, unitCounts: { Pb: 1, N: 2, O: 6 }, coefficient: 3, level: 4 },
+      { raw: "2Ca(HCO3)2", html: "<span class='coefficient'>2</span>Ca(HCO<sub class='subscript'>3</sub>)<sub class='subscript'>2</sub>", name: "two calcium hydrogencarbonate units", counts: { Ca: 2, H: 4, C: 4, O: 12 }, unitCounts: { Ca: 1, H: 2, C: 2, O: 6 }, coefficient: 2, level: 4 },
+      { raw: "4NH4NO3", html: "<span class='coefficient'>4</span>NH<sub class='subscript'>4</sub>NO<sub class='subscript'>3</sub>", name: "four ammonium nitrate units", counts: { N: 8, H: 16, O: 12 }, unitCounts: { N: 2, H: 4, O: 3 }, coefficient: 4, level: 4 },
+      { raw: "3(NH4)3PO4", html: "<span class='coefficient'>3</span>(NH<sub class='subscript'>4</sub>)<sub class='subscript'>3</sub>PO<sub class='subscript'>4</sub>", name: "three ammonium phosphate units", counts: { N: 9, H: 36, P: 3, O: 12 }, unitCounts: { N: 3, H: 12, P: 1, O: 4 }, coefficient: 3, level: 4 },
+      { raw: "2Fe(NO3)3", html: "<span class='coefficient'>2</span>Fe(NO<sub class='subscript'>3</sub>)<sub class='subscript'>3</sub>", name: "two iron nitrate units", counts: { Fe: 2, N: 6, O: 18 }, unitCounts: { Fe: 1, N: 3, O: 9 }, coefficient: 2, level: 4 },
+      { raw: "3Al2(CO3)3", html: "<span class='coefficient'>3</span>Al<sub class='subscript'>2</sub>(CO<sub class='subscript'>3</sub>)<sub class='subscript'>3</sub>", name: "three aluminium carbonate units", counts: { Al: 6, C: 9, O: 27 }, unitCounts: { Al: 2, C: 3, O: 9 }, coefficient: 3, level: 4 }
+    ];
+
+    const colors = {
+      H: "#2f80ed", O: "#d64545", C: "#4b5563", N: "#7b61ff", S: "#b7791f",
+      Mg: "#219653", Ca: "#5c8dff", Al: "#8b6f47", Cl: "#1f9d8a", Na: "#d97706",
+      Fe: "#9b3f28", P: "#805ad5", Cu: "#0f766e", Zn: "#64748b", K: "#be6bdb",
+      Ba: "#2563eb", Pb: "#475569"
+    };
+
+    const notationQuestions = [
+      {
+        type: "notation",
+        ask: "What does a coefficient do?",
+        correct: "It multiplies the whole formula unit.",
+        choices: [
+          ["It multiplies the whole formula unit."],
+          ["It changes only the first element."],
+          ["It changes only one element."],
+          ["It names the element."]
+        ],
+        explanation: "A coefficient sits in front and applies to every atom in the formula unit."
+      },
+      {
+        type: "notation",
+        ask: "What does a subscript do?",
+        correct: "It counts the item just before it.",
+        choices: [
+          ["It counts the item just before it."],
+          ["It multiplies all formulae in the equation."],
+          ["It multiplies the whole formula unit."],
+          ["It is always ignored."]
+        ],
+        explanation: "A subscript multiplies the element or bracketed group immediately before it."
+      }
+    ];
+
+    const state = {
+      score: 0,
+      streak: 0,
+      round: 1,
+      maxRounds: 10,
+      level: 1,
+      current: null,
+      answered: false
+    };
+
+    const el = {
+      score: document.getElementById("score"),
+      streak: document.getElementById("streak"),
+      round: document.getElementById("round"),
+      formula: document.getElementById("formula"),
+      question: document.getElementById("question"),
+      questionMeta: document.getElementById("questionMeta"),
+      answers: document.getElementById("answers"),
+      feedback: document.getElementById("feedback"),
+      nextBtn: document.getElementById("nextBtn"),
+      hintBtn: document.getElementById("hintBtn"),
+      skipBtn: document.getElementById("skipBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      explainBtn: document.getElementById("explainBtn"),
+      confetti: document.getElementById("confetti")
+    };
+
+    function totalAtoms(counts) {
+      return Object.values(counts).reduce((sum, value) => sum + value, 0);
+    }
+
+    function formulaPool() {
+      return formulas.filter(item => {
+        const hasBrackets = item.raw.includes("(");
+        const hasCoefficient = item.coefficient > 1;
+
+        if (state.level === 1) return item.level === 1 && !hasBrackets && !hasCoefficient;
+        if (state.level === 2) return item.level === 2 && !hasCoefficient;
+        if (state.level === 3) return item.level === 3 && !hasBrackets && hasCoefficient;
+        return item.level === 4 && hasCoefficient;
+      });
+    }
+
+    function levelMeta() {
+      const text = {
+        1: "Use the subscripts to count each element.",
+        2: "Count everything inside brackets, then multiply the bracket group by its subscript.",
+        3: "Count one formula unit first, then multiply by the coefficient.",
+        4: "Use brackets first, then multiply the whole formula by the coefficient."
+      };
+      return text[state.level];
+    }
+
+    function elementMeta() {
+      const text = {
+        1: "A subscript belongs to the element just before it.",
+        2: "A subscript after brackets applies to every atom inside the brackets.",
+        3: "Track the element inside the formula, then apply the coefficient.",
+        4: "Track bracket groups first, then apply the coefficient."
+      };
+      return text[state.level];
+    }
+
+    function notationMeta() {
+      const text = {
+        1: "Level 1 focuses on subscripts.",
+        2: "Level 2 adds bracket groups.",
+        3: "Level 3 adds coefficients without brackets.",
+        4: "Level 4 mixes brackets and coefficients."
+      };
+      return text[state.level];
+    }
+
+    function sample(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function shuffle(list) {
+      return [...list].sort(() => Math.random() - 0.5);
+    }
+
+    function bracketElements(formula) {
+      const elements = new Set();
+      const groups = formula.raw.matchAll(/\(([A-Za-z0-9]+)\)\d*/g);
+      for (const group of groups) {
+        const symbols = group[1].match(/[A-Z][a-z]?/g) || [];
+        symbols.forEach(symbol => elements.add(symbol));
+      }
+      return [...elements].filter(symbol => formula.counts[symbol] !== undefined);
+    }
+
+    function makeCountQuestion(formula) {
+      const elements = Object.keys(formula.counts);
+      const elementsInBrackets = bracketElements(formula);
+      const hasBracketFocus = elementsInBrackets.length > 0;
+      const askTotal = !hasBracketFocus && Math.random() > 0.48;
+      if (askTotal) {
+        const correct = totalAtoms(formula.counts);
+        return {
+          type: "count",
+          formula,
+          ask: `How many atoms are shown in ${formula.raw}?`,
+          askHtml: `How many atoms are shown in <span class="question-formula">${formula.html}</span>?`,
+          meta: levelMeta(),
+          correct: String(correct),
+          choices: numberChoices(correct).map(value => [String(value)]),
+          explanation: explainFormula(formula)
+        };
+      }
+      const element = sample(hasBracketFocus ? elementsInBrackets : elements);
+      const correct = formula.counts[element];
+      return {
+        type: "count",
+        formula,
+        ask: `How many ${element} atoms are shown in ${formula.raw}?`,
+        askHtml: `How many ${element} atoms are shown in <span class="question-formula">${formula.html}</span>?`,
+        meta: hasBracketFocus ? `Look inside the brackets first, then apply the subscript after the bracket.` : elementMeta(),
+        correct: String(correct),
+        choices: numberChoices(correct).map(value => [String(value)]),
+        explanation: explainFormula(formula)
+      };
+    }
+
+    function numberChoices(correct) {
+      const guesses = new Set([correct]);
+      const options = [correct + 1, correct - 1, correct * 2, Math.max(1, Math.floor(correct / 2)), correct + 2, correct + 3];
+      for (const value of shuffle(options)) {
+        if (value > 0) guesses.add(value);
+        if (guesses.size === 4) break;
+      }
+      while (guesses.size < 4) guesses.add(guesses.size + correct + 1);
+      return shuffle([...guesses]);
+    }
+
+    function makeQuestion() {
+      const useNotation = Math.random() < 0.2;
+      if (useNotation) {
+        const q = state.level < 3 ? notationQuestions[1] : sample(notationQuestions);
+        return {
+          ...q,
+          formula: sample(formulaPool()),
+          meta: notationMeta()
+        };
+      }
+      return makeCountQuestion(sample(formulaPool()));
+    }
+
+    function renderQuestion() {
+      state.current = makeQuestion();
+      state.answered = false;
+      const q = state.current;
+      el.formula.innerHTML = q.formula.html;
+      fitFormula();
+      el.question.innerHTML = q.askHtml || q.ask;
+      el.questionMeta.textContent = q.meta;
+      el.answers.innerHTML = "";
+      q.choices.forEach(([label]) => {
+        const button = document.createElement("button");
+        button.className = "choice";
+        button.type = "button";
+        button.innerHTML = `<span>${label}</span>`;
+        button.addEventListener("click", () => choose(button, label));
+        el.answers.append(button);
+      });
+      setFeedback("Ready?", "Choose an answer. Use the key when you want a quick reminder.");
+      updateMeters();
+    }
+
+    function choose(button, label) {
+      if (state.answered) return;
+      state.answered = true;
+      const correct = label === state.current.correct;
+      [...el.answers.children].forEach(choice => {
+        const text = choice.querySelector("span").textContent;
+        if (text === state.current.correct) choice.classList.add("correct");
+      });
+      if (correct) {
+        button.classList.add("correct");
+        state.streak += 1;
+        state.score += 100 + Math.min(state.streak * 10, 80);
+        setFeedback("Correct.", state.current.explanation);
+        if (state.streak > 0 && state.streak % 3 === 0) burst();
+      } else {
+        button.classList.add("incorrect");
+        state.streak = 0;
+        setFeedback("Not quite.", state.current.explanation);
+      }
+      updateMeters();
+    }
+
+    function nextQuestion() {
+      if (state.round >= state.maxRounds) {
+        const title = state.score >= 950 ? "Excellent formula work." : state.score >= 650 ? "Solid counting." : "Good practice round.";
+        setFeedback(title, `Final score: ${state.score}. Restart for a fresh set of formulae.`);
+        burst();
+        return;
+      }
+      state.round += 1;
+      renderQuestion();
+    }
+
+    function setFeedback(title, message) {
+      el.feedback.innerHTML = `<strong>${title}</strong><span>${message}</span>`;
+    }
+
+    function updateMeters() {
+      el.score.textContent = state.score;
+      el.streak.textContent = state.streak;
+      el.round.textContent = `${state.round}/${state.maxRounds}`;
+      document.querySelectorAll(".level-btn").forEach(button => {
+        button.classList.toggle("active", Number(button.dataset.level) === state.level);
+      });
+    }
+
+    function explainFormula(formula) {
+      const parts = Object.entries(formula.counts).map(([symbol, count]) => `${symbol} = ${count}`).join(", ");
+      const coefficient = formula.coefficient > 1 ? `The coefficient ${formula.coefficient} multiplies the whole formula unit. ` : "";
+      return `${coefficient}Atom counts: ${parts}. Total = ${totalAtoms(formula.counts)}.`;
+    }
+
+    function showHint() {
+      const q = state.current;
+      if (q.type === "notation") {
+        setFeedback("Hint", notationMeta());
+        return;
+      }
+      const formula = q.formula;
+      const first = Object.entries(formula.counts)[0];
+      const message = {
+        1: `Count each element once through the formula. For example, ${first[0]} = ${first[1]}.`,
+        2: `Treat atoms inside brackets as a group before adding the rest. For example, ${first[0]} = ${first[1]}.`,
+        3: `Start inside the formula, then multiply by ${formula.coefficient}. For example, ${first[0]} ends at ${first[1]}.`,
+        4: `Work out the bracket group first, then multiply the whole formula by ${formula.coefficient}. For example, ${first[0]} ends at ${first[1]}.`
+      }[state.level];
+      setFeedback("Hint", message);
+    }
+
+    function fitFormula() {
+      el.formula.style.fontSize = "";
+      const box = el.formula.parentElement.getBoundingClientRect();
+      let size = parseFloat(getComputedStyle(el.formula).fontSize);
+      while (el.formula.scrollWidth > box.width - 12 && size > 38) {
+        size -= 3;
+        el.formula.style.fontSize = `${size}px`;
+      }
+    }
+
+    function burst() {
+      const palette = ["#2f80ed", "#219653", "#b7791f", "#d64545", "#7b61ff"];
+      for (let i = 0; i < 32; i++) {
+        const bit = document.createElement("span");
+        bit.className = "bit";
+        bit.style.left = `${Math.random() * 100}%`;
+        bit.style.background = sample(palette);
+        bit.style.animationDelay = `${Math.random() * 180}ms`;
+        bit.style.transform = `rotate(${Math.random() * 180}deg)`;
+        el.confetti.append(bit);
+        setTimeout(() => bit.remove(), 1300);
+      }
+    }
+
+    function restart() {
+      state.score = 0;
+      state.streak = 0;
+      state.round = 1;
+      renderQuestion();
+    }
+
+    el.nextBtn.addEventListener("click", nextQuestion);
+    el.hintBtn.addEventListener("click", showHint);
+    el.skipBtn.addEventListener("click", () => {
+      state.streak = 0;
+      nextQuestion();
+    });
+    el.resetBtn.addEventListener("click", restart);
+    el.explainBtn.addEventListener("click", () => setFeedback("Worked answer", state.current.explanation));
+    document.querySelectorAll(".level-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        state.level = Number(button.dataset.level);
+        restart();
+      });
+    });
+    window.addEventListener("resize", fitFormula);
+
+    renderQuestion();
+  </script>
+</body>
+</html>
